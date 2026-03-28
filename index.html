@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>LAU Editor</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: monospace;
+      background: #0f172a;
+      color: white;
+    }
+
+    .header {
+      background: #020617;
+      padding: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #00ffcc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .container {
+      display: flex;
+      height: 90vh;
+    }
+
+    .editor {
+      display: flex;
+      width: 50%;
+      height: 100%;
+    }
+
+    #lines {
+      background: #020617;
+      color: #555;
+      padding: 10px 5px;
+      text-align: right;
+      user-select: none;
+    }
+
+    #code {
+      flex: 1;
+      background: #020617;
+      color: #00ffcc;
+      border: none;
+      padding: 10px;
+      outline: none;
+      resize: none;
+    }
+
+    iframe {
+      width: 50%;
+      border: none;
+      background: white;
+    }
+
+    button {
+      padding: 8px 12px;
+      background: #00ffcc;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+<h1>likeding 👍</h1> <h3> pembuat: abin, akun youtube: Xskyzen IDz</h3>
+<h3> V 2.3.2 ,mentok!</h3>
+
+<div class="header">
+  ⚡ LAU Script Engine
+  <button onclick="run()">▶ Run</button>
+</div>
+
+<div class="container">
+  
+  <div class="editor">
+    <div id="lines"></div>
+    <textarea id="code"></textarea>
+  </div>
+
+  <iframe id="output"></iframe>
+</div>
+
+<script>
+// LINE NUMBER
+const code = document.getElementById("code");
+const lines = document.getElementById("lines");
+
+function updateLines() {
+  const count = code.value.split("\n").length;
+  let nums = "";
+  for (let i = 1; i <= count; i++) {
+    nums += i + "<br>";
+  }
+  lines.innerHTML = nums;
+}
+
+code.addEventListener("input", updateLines);
+updateLines();
+
+
+// AI HELPER (ALT + Q)
+document.addEventListener("keydown", function(e) {
+  if (e.altKey && e.key.toLowerCase() === "q") {
+
+    let perintah = prompt("Mau bikin apa?\nContoh: txt halo dunia");
+
+    if (!perintah) return;
+
+    let hasil = generate(perintah);
+
+    code.value += "\n" + hasil;
+    updateLines();
+  }
+});
+
+function generate(text) {
+  let kata = text.split(" ");
+
+  if (kata[0] === "txt") {
+    return `<txt>${kata.slice(1).join(" ")}</txt>`;
+  }
+
+  if (kata[0] === "tombol") {
+    return `<btn klik="alert('klik')">${kata.slice(1).join(" ")}</btn>`;
+  }
+
+  if (kata[0] === "loop") {
+    return `<loop jumlah="3">\n  <txt>isi</txt>\n</loop>`;
+  }
+
+  return "// gak dikenal 😅";
+}
+
+
+// LAU ENGINE
+function parseAttr(tag) {
+  let attrs = {};
+  let regex = /(\w+)="(.*?)"/g;
+  let m;
+  while ((m = regex.exec(tag))) {
+    attrs[m[1]] = m[2];
+  }
+  return attrs;
+}
+
+function convert(code) {
+
+  code = code.replace(/<txt(.*?)>(.*?)<\/txt>/gs, (m, attr, isi) => {
+    let a = parseAttr(attr);
+    let style = a.warna ? `color:${a.warna};` : "";
+    return `<p style="${style}">${isi}</p>`;
+  });
+
+  code = code.replace(/<btn(.*?)>(.*?)<\/btn>/gs, (m, attr, isi) => {
+    let a = parseAttr(attr);
+    let klik = a.klik ? `onclick="${a.klik}"` : "";
+    return `<button ${klik}>${isi}</button>`;
+  });
+
+  code = code.replace(/<loop(.*?)>(.*?)<\/loop>/gs, (m, attr, isi) => {
+    let a = parseAttr(attr);
+    let jumlah = parseInt(a.jumlah) || 1;
+    let hasil = "";
+    for (let i = 0; i < jumlah; i++) {
+      hasil += isi;
+    }
+    return hasil;
+  });
+
+  code = code.replace(/<if(.*?)>(.*?)<\/if>/gs, (m, attr, isi) => {
+    let a = parseAttr(attr);
+    if (a.kondisi === "true") return isi;
+    return "";
+  });
+
+  return code;
+}
+
+function run() {
+  let result = convert(code.value);
+  document.getElementById("output").srcdoc = result;
+}
+
+
+// CONTOH AWAL
+code.value = `<txt warna="red">Halo LAU</txt>
+
+<loop jumlah="3">
+  <txt warna="blue">Diulang</txt>
+</loop>
+
+<if kondisi="true">
+  <txt>Ini muncul</txt>
+</if>
+
+<btn klik="alert('keren 😎')">Klik aku</btn>`;
+
+updateLines();
+run();
+</script>
+
+</body>
+</html>
